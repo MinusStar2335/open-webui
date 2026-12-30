@@ -58,18 +58,33 @@
 			'click',
 			function (e) {
 				const target = e.target.closest('a');
-				if (target && target.href) {
-					e.preventDefault();
-					const url = new URL(target.href, iframeElement.baseURI);
-					if (url.origin === window.location.origin) {
-						iframeElement.contentWindow.history.pushState(
-							null,
-							'',
-							url.pathname + url.search + url.hash
-						);
-					} else {
-						console.info('External navigation blocked:', url.href);
-					}
+				// Downloads (blob:/data: hrefs, same-origin <a download>) must reach
+				// the browser untouched: reading target.href for a partitioned
+				// blob:null URL throws in Firefox. Cross-origin navigation stays
+				// blocked, also for <a download>, whose attribute the browser
+				// ignores cross-origin (the click would become a navigation).
+				if (!target) {
+					return;
+				}
+				// getAttribute, not .href: reading .href throws in Firefox for
+				// partitioned blob:null URLs. Parsing the raw string is safe.
+				const href = (target.getAttribute('href') || '').trim();
+				const url = new URL(href, iframeElement.baseURI);
+				const passThrough =
+					/^(blob|data):/i.test(href) ||
+					(target.hasAttribute('download') && url.origin === window.location.origin);
+				if (passThrough) {
+					return;
+				}
+				e.preventDefault();
+				if (url.origin === window.location.origin) {
+					iframeElement.contentWindow.history.pushState(
+						null,
+						'',
+						url.pathname + url.search + url.hash
+					);
+				} else {
+					console.info('External navigation blocked:', url.href);
 				}
 			},
 			true

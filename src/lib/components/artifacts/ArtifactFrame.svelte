@@ -390,7 +390,7 @@
 					? 'h-full w-full'
 					: 'h-[200%] w-[200%] origin-top-left scale-50 rounded-[2rem] bg-base-0 rtl:origin-top-right'}"
 			style={widget ? 'color-scheme: light' : ''}
-			sandbox={sandboxOf(view)}
+			sandbox={view.closed ? SANDBOX : `${OPEN_SANDBOX} allow-same-origin`}
 			srcdoc={wrap(view)}
 			referrerpolicy="no-referrer"
 			allow="fullscreen"
